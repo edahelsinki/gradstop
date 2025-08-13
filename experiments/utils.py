@@ -173,14 +173,24 @@ def paper_theme(
     scale = page_width / 72.27  # from points to inches
     size = (width * scale, width / cols * rows / aspect * scale)
     sns.set_theme(
-        context={k: v * 0.6 for k, v in sns.plotting_context("paper").items()},
+        context={k: v *0.9 for k, v in sns.plotting_context("paper").items()},
         style=sns.axes_style("ticks"),
         palette="bright",
-        # font="cmr10",
         rc={
             "figure.figsize": size,
             "savefig.bbox": "tight",
-            "savefig.pad_inches": 1e-4,
+            "savefig.pad_inches": 1e-8,
+            "font.size": 11,  # Adjust this value as needed for the final text size
+            "axes.labelsize": 10,
+            "axes.titlesize": 11,
+            "xtick.labelsize": 8,
+            "ytick.labelsize": 8,
+            "legend.fontsize": 8,
+            "legend.title_fontsize": 9,
+            "xtick.major.size": 3,  # Shorter tick marks
+            "xtick.major.pad": 2,  # Reduced padding for x-axis
+            "ytick.major.size": 2,
+            "ytick.major.pad": -1,  # Reduced padding for y-axis
         },
     )
     if figsize:

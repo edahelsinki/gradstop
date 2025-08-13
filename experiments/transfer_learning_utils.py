@@ -14,7 +14,8 @@ import pandas as pd
 import numpy as np
 import seaborn as sns
 from matplotlib import pyplot as plt
-from flax.traverse_util import path_aware_map
+import matplotlib.ticker as ticker
+
 import data
 import utils
 import models
@@ -537,6 +538,10 @@ def plot_transfer_vs_val_baselines(df_transfer, df_validation, noise_prob=0.0, e
             eps_id = f"_eps_{eps}"
 
     plot_name = f"figs/transfer_vs_val_base{name_id}{noise_id}{eps_id}.pdf"
+
+    format_axes(g.axes)
+    g.fig.subplots_adjust(wspace=0.16, hspace=0.16)
+
     plt.savefig(curr_path.parent.parent / plot_name, dpi=300)
     plt.show()
     return
@@ -586,6 +591,10 @@ def plot_transfer_vs_validation(df_transfer, df_validation, noise_prob=0.0, eps=
             eps_id = f"_eps_{eps}"
 
     plot_name = f"figs/transfer_vs_validation{name_id}{noise_id}{eps_id}.pdf"
+
+    format_axes(g.axes)
+    g.fig.subplots_adjust(wspace=0.16, hspace=0.16)
+
     plt.savefig(curr_path.parent.parent / plot_name, dpi=300)
     plt.show()
     return
@@ -796,6 +805,9 @@ def plot_thresholds(df_transfer, noise_prob=0.0, eps=None, name_id=""):
         if (isinstance(eps, float) and eps > 0.0) or isinstance(eps, str):
             eps_id = f"_eps_{eps}"
 
+    format_axes(g.axes)
+    g.fig.subplots_adjust(wspace=0.16, hspace=0.16)
+
     plt.savefig(curr_path.parent.parent / f"figs/threshold{name_id}{noise_id}{eps_id}.pdf", dpi=300)
     plt.show()
     return
@@ -814,6 +826,7 @@ def plot_by_levels(df_plot, transfer_size=100, level_name="noise_prob", eps=None
     row_order = ["accuracy_test"]
     col_order = sorted(df_plot["dataset"].unique())
 
+    plot_size = utils.paper_theme(cols=len(col_order), rows=len(row_order))
     g = sns.relplot(
         df_plot,
         x=level_name,
@@ -826,14 +839,15 @@ def plot_by_levels(df_plot, transfer_size=100, level_name="noise_prob", eps=None
         col_order=col_order,
         facet_kws={"sharex": True, "sharey": False},
         kind="line",
-        **utils.paper_theme(cols=len(col_order), rows=len(row_order)),
+        height=1.3 * plot_size['height'],
+        aspect=0.8 * plot_size['aspect'],
     )
 
     for i, _ in enumerate(row_order):
         for j, dataset in enumerate(col_order):
             if j == 0:
                 g.axes[i, j].set_ylabel("Accuracy")
-            g.axes[i, j].set_title("")
+            g.axes[i, j].set_title(dataset)
             if j == 1:
                 g.axes[i, j].set_xlabel("Noise level")
             else:
@@ -843,6 +857,57 @@ def plot_by_levels(df_plot, transfer_size=100, level_name="noise_prob", eps=None
     eps_id = "" if eps is None else f"_eps_{eps}"
     det_id = "_det" if use_det else ""
     plot_name = f"figs/{level_name}_levels_n{transfer_size}{eps_id}{det_id}.pdf"
+
+    format_axes(g.axes)
+    g.fig.subplots_adjust(wspace=0.16, hspace=0.16)
+
     plt.savefig(curr_path.parent.parent / plot_name, dpi=300)
     plt.show()
     return
+
+
+def format_axes(axes):
+    """
+    Applies a formatter, and rotates labels for all y-axes.
+    """
+
+    # Set the formatter to round to 2 decimal places.
+    formatter = ticker.FuncFormatter(custom_formatter)
+
+    # Iterate through all subplots and apply the formatting.
+    for ax in axes.flat:
+        # ax.yaxis.set_major_locator(y_locator)
+        ax.yaxis.set_major_formatter(formatter)
+
+    # Rotate labels after everything else is set.
+    # This must be done after setting locators and formatters.
+    for ax in axes.flat:
+        for tick in ax.get_yticklabels():
+            tick.set_rotation(60)
+
+
+def custom_formatter(x, pos):
+    """
+    Formats a number intelligently:
+    - Removes leading zero
+    - Rounds to 2 decimal places, but doesn't show extra zeros
+      if fewer are sufficient.
+    """
+    s = f'{x:.2f}'  # Start with two decimal places
+
+    # Check if a shorter representation is sufficient
+    # For example, 0.50 becomes 0.5
+    if s.endswith('0'):
+        s = s[:-1]
+
+    # Remove leading zero
+    if s.startswith('0.'):
+        s = s[1:]
+    elif s.startswith('-0.'):
+        s = '-' + s[2:]
+
+    # Handle cases where the number is an integer
+    if s == '.':
+        return '0'
+
+    return s
